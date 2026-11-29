@@ -16,18 +16,19 @@ jobs:
       fail-fast: false
       matrix:
         perl: ["5.40", "5.32", "5.22"]
-    container: perl:${{ matrix.perl }}
     steps:
+      # Checkout runs on the runner: its Node does not start inside the older Perl images.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install the prerequisites
-        run: cpanm --quiet --notest --installdeps .
-      - name: Test
-        run: perl Makefile.PL && make && make test
-        env:
-          CHEERLIGHTS_LIVE: "1"
-      - name: Build the CPAN tarball the way a release does
-        run: make distcheck && make dist
-      - name: Install the tarball and load the module, as a CPAN user would
+      - name: Test, build the CPAN tarball, and install it as a CPAN user would, in perl ${{ matrix.perl }}
         run: |
-          cpanm --quiet ./CheerLights-API-*.tar.gz
-          cd /tmp && perl -MCheerLights::API=get_current_color -e 'my $c = get_current_color() or die "no color\n"; print "installed CheerLights::API $CheerLights::API::VERSION, color $c->{color}\n"'
+          docker run --rm -e CHEERLIGHTS_LIVE=1 -v "$PWD":/src -w /src perl:${{ matrix.perl }} sh -ec '
+            cpanm --quiet --notest --installdeps .
+            perl Makefile.PL
+            make
+            make test
+            make distcheck
+            make dist
+            cpanm --quiet ./CheerLights-API-*.tar.gz
+            cd /tmp
+            perl -MCheerLights::API=get_current_color -e "my \$c = get_current_color() or die qq(no color\n); print qq(installed CheerLights::API \$CheerLights::API::VERSION, color \$c->{color}\n)"
+          '
