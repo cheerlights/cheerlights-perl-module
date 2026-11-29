@@ -16,9 +16,10 @@ our @EXPORT_OK = qw(
     is_valid_color
 );
 
-our $VERSION = '1.00';
+our $VERSION = '1.01';
 
 my $CHEERLIGHTS_FEED_URL = "https://api.thingspeak.com/channels/1417/feed.json";
+my $TIMEOUT_SECONDS = 10;
 
 sub get_current_color {
     my $url = "$CHEERLIGHTS_FEED_URL?results=1";
@@ -106,7 +107,10 @@ sub is_valid_color {
 # Private function to fetch the content from a URL
 sub _fetch_url {
     my ($url) = @_;
-    my $ua = LWP::UserAgent->new;
+    my $ua = LWP::UserAgent->new(
+        timeout => $TIMEOUT_SECONDS,
+        agent   => "CheerLights-API-Perl/$VERSION",
+    );
     my $response = $ua->get($url);
 
     if ($response->is_success) {
@@ -148,17 +152,36 @@ This module provides functions for interacting with the CheerLights API, allowin
 
 =head2 get_current_color
 
+Returns the current color as a hash reference with C<color> (the name) and C<hex> keys,
+or nothing if the feed cannot be reached.
+
 =head2 get_current_hex
+
+Returns the current color's hex code, such as C<#FFA500>.
 
 =head2 get_current_color_name
 
-=head2 get_color_history
+Returns the current color's name, such as C<orange>.
 
-=head2 color_name_to_hex
+=head2 get_color_history($count)
 
-=head2 hex_to_rgb
+Returns an array reference of the last C<$count> changes (10 by default), oldest first,
+each a hash reference with C<color>, C<hex>, and C<timestamp> keys.
 
-=head2 is_valid_color
+=head2 color_name_to_hex($name)
+
+Returns the hex code for a CheerLights color name, or nothing for another name.
+
+=head2 hex_to_rgb($hex)
+
+Returns the red, green, and blue values (0 to 255) of a hex code, with or without the C<#>.
+
+=head2 is_valid_color($name)
+
+Returns true if the name is a CheerLights color.
+
+Requests to the feed time out after 10 seconds; on a failure the functions that read the
+feed warn and return nothing.
 
 =head1 AUTHOR
 
@@ -166,6 +189,6 @@ Hans Scharler <hans@nothans.com>
 
 =head1 COPYRIGHT AND LICENSE
 
-This module is free software; you can redistribute it and/or modify it under the same terms as Perl itself.
+This module is free software, released under the MIT License. See the F<LICENSE> file.
 
 =cut

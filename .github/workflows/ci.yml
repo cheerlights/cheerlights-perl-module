@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"  # weekly, so a change in the feed or a dependency shows up
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        perl: ["5.40", "5.32", "5.20"]
+    container: perl:${{ matrix.perl }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the prerequisites
+        run: cpanm --quiet --notest --installdeps .
+      - name: Test
+        run: perl Makefile.PL && make && make test
+        env:
+          CHEERLIGHTS_LIVE: "1"
+      - name: Build the CPAN tarball the way a release does
+        run: make distcheck && make dist
+      - name: Install the tarball and load the module, as a CPAN user would
+        run: |
+          cpanm --quiet ./CheerLights-API-*.tar.gz
+          cd /tmp && perl -MCheerLights::API=get_current_color -e 'my $c = get_current_color() or die "no color\n"; print "installed CheerLights::API $CheerLights::API::VERSION, color $c->{color}\n"'
