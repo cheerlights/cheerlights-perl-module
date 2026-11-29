@@ -9,6 +9,7 @@ use_ok('CheerLights::API', qw(
 ));
 
 ok(defined $CheerLights::API::VERSION, 'the module has a version');
-like($INC{'CheerLights/API.pm'}, qr{CheerLights[/\\]API\.pm$}, 'loaded from an installed path');
+# Perl before 5.26 also searches the current folder, so a module left outside lib/ would still load here.
+unlike($INC{'CheerLights/API.pm'}, qr{^CheerLights[/\\]API\.pm$}, 'loaded from the build, not from a stray copy in the current folder');
 
 done_testing;
